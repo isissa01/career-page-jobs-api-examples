@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Log new job postings from company career pages to Google Sheets\n\n### How it works\nEvery morning this workflow collects the job postings that companies on your watchlist published since the last run and appends them as rows to a Google Sheet. The sheet becomes a running log of hiring activity: useful for competitor tracking, sales prospecting on hiring signals, salary research, or feeding a niche job board.\n\nThe Apify node runs the [Career Page Jobs API](https://apify.com/isissa01/career-page-jobs-api) actor with `onlyNewJobs: true`. It reads the public job feeds behind Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Workday boards and returns each new job once, in one schema. Jobs already delivered are not returned or billed again, so the sheet gets no duplicates from the actor.\n\n### Setup\n1. Install the verified community node **@apify/n8n-nodes-apify** (n8n Cloud: search \"Apify\" in the nodes panel).\n2. Add an **Apify API** credential and a **Google Sheets** credential.\n3. Create a sheet with a header row: id, company, title, ats, locations, isRemote, department, team, employmentType, experienceLevel, salaryMin, salaryMax, salaryCurrency, salaryText, postedAt, applyUrl, foundAt.\n4. Select that spreadsheet and tab in **Append new jobs to Google Sheet**.\n5. In **Watchlist settings**, list companies as websites, career-page URLs or slugs, comma-separated.\n\n### Customization\nThe first run backfills every current job (set `skipExistingOnFirstRun` to true to start empty). Cost is $2 per 1,000 jobs; `maxCostPerRunUsd` caps each run.",
+        "content": "## Log new job postings from company career pages to Google Sheets\n\n### How it works\nEvery morning, append jobs not reported by earlier checks to a Google Sheet for hiring research or sales prospecting. The [Career Page Jobs API](https://apify.com/isissa01/career-page-jobs-api) supports 12 hiring platforms, including Greenhouse, Ashby, Workday and Oracle HCM. It returns each job in the same format. Quiet days append nothing.\n\n### Setup\n1. Install the verified [@apify/n8n-nodes-apify](https://www.npmjs.com/package/@apify/n8n-nodes-apify) community node (on n8n Cloud, search for Apify in the nodes panel). Tested with n8n 2.50.7 (self-hosted, Node.js 24.23.0) and node version 0.9.1.\n2. Add an **Apify API** credential and a **Google Sheets** credential.\n3. Create a sheet with these headers: id, company, title, ats, locations, isRemote, department, team, employmentType, experienceLevel, salaryMin, salaryMax, salaryCurrency, salaryText, postedAt, applyUrl, foundAt.\n4. Select that spreadsheet and tab in **Append new jobs to Google Sheet**.\n5. In **Watchlist settings**, enter comma-separated company websites, career-page URLs or slugs. Give each independent watchlist a unique `monitoringId`.\n\n### Customization\nThe first run backfills current jobs up to your limits. Set `skipExistingOnFirstRun` to true to start empty. The Actor charges $2 per 1,000 returned jobs (less on larger Apify plans) plus a small start fee on every run, even quiet ones; repeat jobs are not billed. `maxCostPerRunUsd` caps the Actor charge. Platform or hosting charges may apply.",
         "height": 800,
         "width": 520
       },
@@ -69,7 +69,10 @@
         "rule": {
           "interval": [
             {
-              "triggerAtHour": 8
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
             }
           ]
         }
@@ -141,11 +144,13 @@
         "authentication": "apifyApi",
         "resource": "Actors",
         "operation": "Run actor and get dataset",
+        "actorSource": "store",
         "actorId": {
           "__rl": true,
           "mode": "id",
-          "value": "isissa01~career-page-jobs-api"
+          "value": "fU7XQP2FAlhlxaHRc"
         },
+        "actorInputMode": "json",
         "customBody": "={\n  \"sources\": {{ JSON.stringify(String($json.companies).split(/[\\n,]/).map((s) => s.trim()).filter(Boolean)) }},\n  \"searchText\": {{ JSON.stringify($json.searchText || '') }},\n  \"maxJobsPerCompany\": {{ Number($json.maxJobsPerCompany) || 1000 }},\n  \"includeDescriptions\": false,\n  \"onlyNewJobs\": true,\n  \"skipExistingOnFirstRun\": {{ $json.skipExistingOnFirstRun === true }},\n  \"monitoringId\": {{ JSON.stringify($json.monitoringId || 'n8n-watchlist') }}\n}",
         "maxTotalChargeUsd": "={{ Number($('Watchlist settings').first().json.maxCostPerRunUsd) || 2 }}"
       },
@@ -208,6 +213,7 @@
     },
     {
       "parameters": {
+        "resource": "sheet",
         "operation": "append",
         "documentId": {
           "__rl": true,
@@ -225,7 +231,9 @@
           "matchingColumns": [],
           "schema": []
         },
-        "options": {}
+        "options": {
+          "cellFormat": "RAW"
+        }
       },
       "id": "8e499e52-a7c8-49f6-b036-f08d0e704abb",
       "name": "Append new jobs to Google Sheet",

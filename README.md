@@ -14,10 +14,16 @@ The actor fetches **live job postings straight from company career pages** and r
 | SmartRecruiters | website, `jobs.smartrecruiters.com/<slug>` URL, or slug |
 | Personio | website, `<slug>.jobs.personio.de` URL, or slug |
 | Workday | website or full `*.myworkdayjobs.com/<site>` URL |
+| Workable | website, `apply.workable.com/<slug>` URL, or slug |
+| Recruitee | website, career-page URL (including custom domains), or slug |
+| Teamtailor | website, career-page URL (including custom domains), or slug |
+| Breezy HR | website, `<slug>.breezy.hr` URL, or slug |
+| Rippling | website, `ats.rippling.com/<slug>/jobs` URL, or slug |
+| Oracle HCM | website or full Oracle HCM career-site URL |
 
 So one API call can act as a **Greenhouse jobs API**, a **Lever jobs API**, an **Ashby jobs API** or a **Workday jobs scraper**: no login, no HTML parsing, and no per-platform code on your side.
 
-![One run, six ATS platforms, one schema: jobs from Stripe, Spotify, Notion, Ubisoft, 1KOMMA5° and NVIDIA](https://api.apify.com/v2/key-value-stores/8hfblcZOJ1fvkGZWj/records/jobs-table.png)
+![One sample run, one schema: jobs from Stripe, Spotify, Notion, Ubisoft, 1KOMMA5° and NVIDIA](https://api.apify.com/v2/key-value-stores/8hfblcZOJ1fvkGZWj/records/jobs-table.png)
 
 ## What's in this repo
 
@@ -163,15 +169,15 @@ Each opens in Apify Console with the input already filled in:
 
 ## Pricing
 
-Pay per event: **$2 per 1,000 jobs returned** ($0.002 per job). There's no charge per run, per company or per page, and descriptions and salary fields cost nothing extra. In only-new-jobs mode, repeat jobs are never billed. Every example here passes a `maxTotalChargeUsd` cap; adjust it to your watchlist.
+Actor pricing: **$2 per 1,000 jobs returned** ($0.002 per job). Each run also has a small Actor start event ($0.00005 per GB of memory), including runs that find nothing. In only-new-jobs mode, repeat jobs are not billed. The API examples pass a `maxTotalChargeUsd` cap; adjust it to your watchlist. Separate platform or hosting charges may apply.
 
 ## Limitations
 
-- **Six ATS platforms only.** Companies on iCIMS, Taleo, SuccessFactors, Workable, Teamtailor or a fully custom careers site are not supported.
+- **12 supported hiring platforms.** Companies on iCIMS, Taleo, SuccessFactors or a fully custom careers site are not supported.
 - **You choose the companies.** This isn't a search over the whole job market like LinkedIn or Indeed. It reads the career pages you list.
 - **Website lookup reads public HTML,** at most 6 pages per site. If a careers page builds its job-board link with JavaScript (common with Workday), paste the full board URL instead. In our tests, 24 of 24 company websites resolved to the right board, but other sites can fail.
-- **Salary** appears only where the employer publishes it, on Ashby, Lever and Personio. Greenhouse, SmartRecruiters and Workday list feeds don't expose pay.
-- **Descriptions on SmartRecruiters and Workday** need one extra request per job, so they're skipped for companies with more than 300 open roles.
+- **Salary** appears only where the employer publishes it and the feed exposes it. Coverage varies across Ashby, Lever, Personio, Recruitee, Rippling and Breezy HR.
+- **Descriptions on SmartRecruiters, Workday, Rippling and Oracle HCM** need one extra request per job, so they're skipped for companies with more than 300 open roles.
 - **Workday dates:** list pages give relative strings (`postedOnRaw`). An ISO `postedAt` is added only when descriptions are fetched.
 - **`run-sync` endpoints wait up to 300 seconds.** For large watchlists, start an async run and read the dataset when it finishes.
 - **Freshness** is whatever the company's own job feed says at run time. Nothing is cached between runs except the monitoring state.
@@ -179,7 +185,7 @@ Pay per event: **$2 per 1,000 jobs returned** ($0.002 per job). There's no charg
 ## FAQ
 
 **Is there an official Greenhouse / Lever / Workday jobs API?**
-Greenhouse, Lever, Ashby, SmartRecruiters and Personio publish public job-board feeds per company, and Workday career sites call an internal JSON API. Each has a different URL scheme, pagination and field names. The actor wraps all six behind one input and one output schema, and finds the right board from a company's website.
+Hiring platforms use different URL schemes, pagination and field names. The actor wraps the 12 supported platforms behind one input and output schema, and can look for the right board from a company's website.
 
 **Do I need to know which ATS a company uses?**
 No. Pass the company website and the actor finds the board. If you already know the board URL, passing it is faster.

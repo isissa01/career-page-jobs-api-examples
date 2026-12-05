@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Get a daily Slack digest of new jobs from company career pages\n\n### How it works\nThis workflow watches the careers pages of companies you choose and posts one Slack message each morning listing only the job postings that appeared since the previous run. Recruiters, sales teams tracking hiring signals and job seekers use it to spot new roles without checking each careers page by hand.\n\nThe Apify node runs the [Career Page Jobs API](https://apify.com/isissa01/career-page-jobs-api) actor with `onlyNewJobs: true`. It reads the public job feeds behind Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Workday boards, and remembers which jobs it already delivered, so repeats are neither returned nor billed. A Code node groups the new jobs by company. Quiet days send nothing.\n\n### Setup\n1. Install the verified community node **@apify/n8n-nodes-apify** (n8n Cloud: search \"Apify\" in the nodes panel).\n2. Add an **Apify API** credential (token from Apify Console > Settings > API & Integrations) and a **Slack** credential.\n3. In **Watchlist settings**, list companies as websites (`stripe.com`), career-page URLs or slugs, comma-separated.\n4. Pick your channel in both Slack nodes.\n5. Run once. With `skipExistingOnFirstRun` on, the first run records current jobs silently; alerts start the next day.\n\n### Customization\nAdd `searchText` (e.g. `engineer remote`) to only watch matching roles. Cost is $2 per 1,000 new jobs; `maxCostPerRunUsd` caps each run.",
+        "content": "## Get a daily Slack digest of new jobs from company career pages\n\n### How it works\nWatch the career pages of companies you choose and get one Slack digest when new jobs appear. The [Career Page Jobs API](https://apify.com/isissa01/career-page-jobs-api) supports 12 hiring platforms, including Greenhouse, Ashby, Workday and Oracle HCM. It remembers which jobs it has delivered. The workflow groups new jobs by company and posts nothing on quiet days.\n\n### Setup\n1. Install the verified [@apify/n8n-nodes-apify](https://www.npmjs.com/package/@apify/n8n-nodes-apify) community node (on n8n Cloud, search for Apify in the nodes panel). Tested with n8n 2.50.7 (self-hosted, Node.js 24.23.0) and node version 0.9.1.\n2. Add an **Apify API** credential and a **Slack** credential.\n3. In **Watchlist settings**, enter comma-separated company websites, career-page URLs or slugs. Give each independent watchlist a unique `monitoringId`.\n4. Pick your channel in both Slack nodes.\n5. Run once. With `skipExistingOnFirstRun` on, the first successful check records current jobs silently; later checks report new jobs.\n\n### Customization\nUse `searchText` to narrow results. The Actor charges $2 per 1,000 returned jobs (less on larger Apify plans) plus a small start fee on every run, even quiet ones; repeat jobs are not billed. `maxCostPerRunUsd` caps the Actor charge. Platform or hosting charges may apply.",
         "height": 760,
         "width": 520
       },
@@ -85,7 +85,10 @@
         "rule": {
           "interval": [
             {
-              "triggerAtHour": 8
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
             }
           ]
         }
@@ -157,11 +160,13 @@
         "authentication": "apifyApi",
         "resource": "Actors",
         "operation": "Run actor and get dataset",
+        "actorSource": "store",
         "actorId": {
           "__rl": true,
           "mode": "id",
-          "value": "isissa01~career-page-jobs-api"
+          "value": "fU7XQP2FAlhlxaHRc"
         },
+        "actorInputMode": "json",
         "customBody": "={\n  \"sources\": {{ JSON.stringify(String($json.companies).split(/[\\n,]/).map((s) => s.trim()).filter(Boolean)) }},\n  \"searchText\": {{ JSON.stringify($json.searchText || '') }},\n  \"maxJobsPerCompany\": {{ Number($json.maxJobsPerCompany) || 1000 }},\n  \"includeDescriptions\": false,\n  \"onlyNewJobs\": true,\n  \"skipExistingOnFirstRun\": {{ $json.skipExistingOnFirstRun === true }},\n  \"monitoringId\": {{ JSON.stringify($json.monitoringId || 'n8n-watchlist') }}\n}",
         "maxTotalChargeUsd": "={{ Number($('Watchlist settings').first().json.maxCostPerRunUsd) || 2 }}"
       },
@@ -223,14 +228,19 @@
     },
     {
       "parameters": {
+        "resource": "message",
+        "operation": "post",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "name",
           "value": "#new-jobs"
         },
+        "messageType": "text",
         "text": "={{ $json.message }}",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "8f05855c-781d-42cc-8880-49745fc499da",
       "name": "Post digest to Slack",
@@ -265,14 +275,19 @@
     },
     {
       "parameters": {
+        "resource": "message",
+        "operation": "post",
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "name",
           "value": "#new-jobs"
         },
-        "text": "=:warning: New-jobs watchlist workflow failed: {{ $json.execution.error.message }}\nExecution: {{ $json.execution.url }}",
-        "otherOptions": {}
+        "messageType": "text",
+        "text": "=:warning: New-jobs watchlist workflow failed: {{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'Unknown error' }}\n{{ $json.execution?.url ? 'Execution: ' + $json.execution.url : 'No execution link was recorded.' }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "fa082e66-099d-48c8-8154-1e85312c7ad8",
       "name": "Post failure alert to Slack",
