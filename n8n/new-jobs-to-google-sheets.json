@@ -1,0 +1,321 @@
+{
+  "name": "Log new job postings from company career pages to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Log new job postings from company career pages to Google Sheets\n\n### How it works\nEvery morning this workflow collects the job postings that companies on your watchlist published since the last run and appends them as rows to a Google Sheet. The sheet becomes a running log of hiring activity: useful for competitor tracking, sales prospecting on hiring signals, salary research, or feeding a niche job board.\n\nThe Apify node runs the [Career Page Jobs API](https://apify.com/isissa01/career-page-jobs-api) actor with `onlyNewJobs: true`. It reads the public job feeds behind Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Workday boards and returns each new job once, in one schema. Jobs already delivered are not returned or billed again, so the sheet gets no duplicates from the actor.\n\n### Setup\n1. Install the verified community node **@apify/n8n-nodes-apify** (n8n Cloud: search \"Apify\" in the nodes panel).\n2. Add an **Apify API** credential and a **Google Sheets** credential.\n3. Create a sheet with a header row: id, company, title, ats, locations, isRemote, department, team, employmentType, experienceLevel, salaryMin, salaryMax, salaryCurrency, salaryText, postedAt, applyUrl, foundAt.\n4. Select that spreadsheet and tab in **Append new jobs to Google Sheet**.\n5. In **Watchlist settings**, list companies as websites, career-page URLs or slugs, comma-separated.\n\n### Customization\nThe first run backfills every current job (set `skipExistingOnFirstRun` to true to start empty). Cost is $2 per 1,000 jobs; `maxCostPerRunUsd` caps each run.",
+        "height": 800,
+        "width": 520
+      },
+      "id": "c05b197b-9389-4af2-ad23-c22c8a5cc54c",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Schedule and watchlist\nEdit companies, filter and cost cap in **Watchlist settings**. Keep a separate `monitoringId` per workflow.",
+        "height": 340,
+        "width": 440,
+        "color": 7
+      },
+      "id": "a37b3101-634e-461e-9b7b-1760e00bc3cb",
+      "name": "Section: schedule and watchlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Fetch only new jobs\nReturns jobs not delivered by earlier runs with this `monitoringId`. Empty on quiet days.",
+        "height": 340,
+        "width": 260,
+        "color": 7
+      },
+      "id": "b429826d-658b-4083-a1de-82405205e86f",
+      "name": "Section: fetch new jobs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Append rows\nDrops the empty item from quiet days, flattens arrays to text, and appends one row per new job.",
+        "height": 440,
+        "width": 940,
+        "color": 7
+      },
+      "id": "b4b3fdde-843b-42ad-b9d6-462353ff37d2",
+      "name": "Section: rows to sheet",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        680,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "e0a138f4-9675-42d4-9938-981a1d33d22d",
+      "name": "Run every morning at 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "11c9ad78-e247-44df-b074-44a8f4f762ee",
+              "name": "companies",
+              "type": "string",
+              "value": "stripe.com, figma.com, notion.com, https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite"
+            },
+            {
+              "id": "d2551641-58c1-4018-af09-6d7e657b2ee6",
+              "name": "searchText",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "b478d4a6-166f-447c-a0e5-bf83d337a897",
+              "name": "maxJobsPerCompany",
+              "type": "number",
+              "value": 1000
+            },
+            {
+              "id": "cc308d60-0503-49e0-ae09-ee05d150ce1d",
+              "name": "monitoringId",
+              "type": "string",
+              "value": "n8n-sheets-new-jobs"
+            },
+            {
+              "id": "a9e89101-1799-4a71-bfd5-87a176d518b6",
+              "name": "skipExistingOnFirstRun",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "e53a40bd-3c9f-4dda-afe6-794c776f2600",
+              "name": "maxCostPerRunUsd",
+              "type": "number",
+              "value": 2
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bd3c99ce-85a5-4548-b4ff-b653e947bc5d",
+      "name": "Watchlist settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "isissa01~career-page-jobs-api"
+        },
+        "customBody": "={\n  \"sources\": {{ JSON.stringify(String($json.companies).split(/[\\n,]/).map((s) => s.trim()).filter(Boolean)) }},\n  \"searchText\": {{ JSON.stringify($json.searchText || '') }},\n  \"maxJobsPerCompany\": {{ Number($json.maxJobsPerCompany) || 1000 }},\n  \"includeDescriptions\": false,\n  \"onlyNewJobs\": true,\n  \"skipExistingOnFirstRun\": {{ $json.skipExistingOnFirstRun === true }},\n  \"monitoringId\": {{ JSON.stringify($json.monitoringId || 'n8n-watchlist') }}\n}",
+        "maxTotalChargeUsd": "={{ Number($('Watchlist settings').first().json.maxCostPerRunUsd) || 2 }}"
+      },
+      "id": "0c60bfac-76e8-4a33-8d76-7d3fdacf8fbe",
+      "name": "Fetch new jobs from career pages",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        460,
+        280
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "29a97e1f-e59d-4234-8963-40a57db35313",
+              "leftValue": "={{ $json.id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "56f4db72-a8f6-4ae6-bc26-565412d13569",
+      "name": "Is it a job row?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One sheet row per job. Arrays become \"; \"-separated text; missing fields become empty cells.\nconst foundAt = new Date().toISOString();\nreturn $input.all().map(({ json: job }) => ({\n  json: {\n    id: job.id,\n    company: job.company ?? '',\n    title: job.title ?? '',\n    ats: job.ats ?? '',\n    locations: (job.locations || []).join('; '),\n    isRemote: job.isRemote ? 'yes' : 'no',\n    department: job.department ?? '',\n    team: job.team ?? '',\n    employmentType: job.employmentType ?? '',\n    experienceLevel: job.experienceLevel ?? '',\n    salaryMin: job.salaryMin ?? '',\n    salaryMax: job.salaryMax ?? '',\n    salaryCurrency: job.salaryCurrency ?? '',\n    salaryText: job.salaryText ?? '',\n    // Workday list feeds give a relative \"Posted 3+ Days Ago\" string instead of a date.\n    postedAt: job.postedAt ?? job.postedOnRaw ?? '',\n    applyUrl: job.applyUrl ?? '',\n    foundAt,\n  },\n}));"
+      },
+      "id": "4e5c0417-2318-40df-9e28-009e6fe9111d",
+      "name": "Flatten job for the sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "8e499e52-a7c8-49f6-b036-f08d0e704abb",
+      "name": "Append new jobs to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        180
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "34d25bf6-200c-42ee-89c9-4f2e529a5510",
+      "name": "No new jobs today",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        380
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run every morning at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Watchlist settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Watchlist settings": {
+      "main": [
+        [
+          {
+            "node": "Fetch new jobs from career pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch new jobs from career pages": {
+      "main": [
+        [
+          {
+            "node": "Is it a job row?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a job row?": {
+      "main": [
+        [
+          {
+            "node": "Flatten job for the sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No new jobs today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten job for the sheet": {
+      "main": [
+        [
+          {
+            "node": "Append new jobs to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -1,0 +1,18 @@
+{
+    "name": "career-page-jobs-api-examples",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Node.js examples for the Career Page Jobs API Apify actor (Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Workday jobs).",
+    "type": "module",
+    "license": "MIT",
+    "engines": {
+        "node": ">=20"
+    },
+    "scripts": {
+        "run": "node run.mjs",
+        "monitor": "node monitor-new-jobs.mjs"
+    },
+    "dependencies": {
+        "apify-client": "^3.0.0"
+    }
+}

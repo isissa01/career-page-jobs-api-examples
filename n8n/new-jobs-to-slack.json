@@ -1,0 +1,368 @@
+{
+  "name": "Daily Slack digest of new jobs from company career pages (Greenhouse, Lever, Ashby, Workday)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Get a daily Slack digest of new jobs from company career pages\n\n### How it works\nThis workflow watches the careers pages of companies you choose and posts one Slack message each morning listing only the job postings that appeared since the previous run. Recruiters, sales teams tracking hiring signals and job seekers use it to spot new roles without checking each careers page by hand.\n\nThe Apify node runs the [Career Page Jobs API](https://apify.com/isissa01/career-page-jobs-api) actor with `onlyNewJobs: true`. It reads the public job feeds behind Greenhouse, Lever, Ashby, SmartRecruiters, Personio and Workday boards, and remembers which jobs it already delivered, so repeats are neither returned nor billed. A Code node groups the new jobs by company. Quiet days send nothing.\n\n### Setup\n1. Install the verified community node **@apify/n8n-nodes-apify** (n8n Cloud: search \"Apify\" in the nodes panel).\n2. Add an **Apify API** credential (token from Apify Console > Settings > API & Integrations) and a **Slack** credential.\n3. In **Watchlist settings**, list companies as websites (`stripe.com`), career-page URLs or slugs, comma-separated.\n4. Pick your channel in both Slack nodes.\n5. Run once. With `skipExistingOnFirstRun` on, the first run records current jobs silently; alerts start the next day.\n\n### Customization\nAdd `searchText` (e.g. `engineer remote`) to only watch matching roles. Cost is $2 per 1,000 new jobs; `maxCostPerRunUsd` caps each run.",
+        "height": 760,
+        "width": 520
+      },
+      "id": "78e1a31d-3953-4b85-8839-21279c6dbab6",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Schedule and watchlist\nEdit companies, filter and cost cap in **Watchlist settings**. Keep a separate `monitoringId` per workflow.",
+        "height": 340,
+        "width": 440,
+        "color": 7
+      },
+      "id": "3ceb20d3-8069-4516-ad24-12b2b8ca86cd",
+      "name": "Section: schedule and watchlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Fetch only new jobs\nReturns jobs not delivered by earlier runs with this `monitoringId`. Empty on quiet days.",
+        "height": 340,
+        "width": 260,
+        "color": 7
+      },
+      "id": "f3cd0086-22e7-4ee9-b692-cfed248e0339",
+      "name": "Section: fetch new jobs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Digest and alert\nGroups new jobs by company, max 10 links each. Posts only when there is at least one new job.",
+        "height": 440,
+        "width": 700,
+        "color": 7
+      },
+      "id": "b441612c-0a78-4e8d-b508-00ed9fd3b210",
+      "name": "Section: digest and Slack",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        680,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. If a run fails (optional)\nIn workflow settings, set this workflow as its own **Error workflow** to get a Slack alert when a run fails.",
+        "height": 280,
+        "width": 700,
+        "color": 7
+      },
+      "id": "d7e72ee3-392f-45a3-a80b-027147fa7048",
+      "name": "Section: failures",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "19905fa5-4bf8-496c-aafa-4715378c0a4e",
+      "name": "Run every morning at 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4a298f3-be17-40b8-a0cb-6ccd83267e28",
+              "name": "companies",
+              "type": "string",
+              "value": "stripe.com, figma.com, notion.com, https://jobs.lever.co/spotify"
+            },
+            {
+              "id": "75b9a652-ca25-4a80-b9ce-cbb2f4dacef5",
+              "name": "searchText",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "53c1d419-d0b3-4e09-afd5-4097636a99da",
+              "name": "maxJobsPerCompany",
+              "type": "number",
+              "value": 1000
+            },
+            {
+              "id": "6098d879-b6f1-4d7b-b0fa-0ecb7cd2ec6d",
+              "name": "monitoringId",
+              "type": "string",
+              "value": "n8n-slack-new-jobs"
+            },
+            {
+              "id": "acc1e9b3-72cf-4ab5-8b2d-8924c73d6bd3",
+              "name": "skipExistingOnFirstRun",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "6d387c5c-24a3-4e63-8481-a2fae2d67144",
+              "name": "maxCostPerRunUsd",
+              "type": "number",
+              "value": 2
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d5e16344-be1c-4cf5-b88c-474998ffc5a1",
+      "name": "Watchlist settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "isissa01~career-page-jobs-api"
+        },
+        "customBody": "={\n  \"sources\": {{ JSON.stringify(String($json.companies).split(/[\\n,]/).map((s) => s.trim()).filter(Boolean)) }},\n  \"searchText\": {{ JSON.stringify($json.searchText || '') }},\n  \"maxJobsPerCompany\": {{ Number($json.maxJobsPerCompany) || 1000 }},\n  \"includeDescriptions\": false,\n  \"onlyNewJobs\": true,\n  \"skipExistingOnFirstRun\": {{ $json.skipExistingOnFirstRun === true }},\n  \"monitoringId\": {{ JSON.stringify($json.monitoringId || 'n8n-watchlist') }}\n}",
+        "maxTotalChargeUsd": "={{ Number($('Watchlist settings').first().json.maxCostPerRunUsd) || 2 }}"
+      },
+      "id": "e8431f3c-3e74-4fb6-a8ac-1482c364e352",
+      "name": "Fetch new jobs from career pages",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        460,
+        280
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Group the run's new jobs by company and build one Slack message.\n// Items follow the Career Page Jobs API dataset schema (id, title, company, locations[], isRemote, salaryText, applyUrl, ...).\nconst MAX_PER_COMPANY = 10;\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\n// The Apify node outputs one empty item when the run found nothing new.\nconst jobs = $input.all().map((item) => item.json).filter((job) => job && job.id);\n\nconst byCompany = {};\nfor (const job of jobs) (byCompany[job.company || job.source] ??= []).push(job);\n\nconst lines = [];\nfor (const [company, list] of Object.entries(byCompany)) {\n  lines.push('*' + esc(company) + '* (' + list.length + ' new)');\n  for (const job of list.slice(0, MAX_PER_COMPANY)) {\n    const details = [(job.locations || []).join('; '), job.isRemote ? 'remote' : '', job.salaryText || '']\n      .filter(Boolean).map(esc).join(' · ');\n    lines.push('• <' + job.applyUrl + '|' + esc(job.title) + '>' + (details ? ' — ' + details : ''));\n  }\n  if (list.length > MAX_PER_COMPANY) lines.push('   …and ' + (list.length - MAX_PER_COMPANY) + ' more');\n}\n\nreturn [{\n  json: {\n    newCount: jobs.length,\n    message: ':briefcase: ' + jobs.length + ' new job posting' + (jobs.length === 1 ? '' : 's') + ' on your watchlist\\n\\n' + lines.join('\\n'),\n  },\n}];"
+      },
+      "id": "916e5baf-a0e8-43f6-bd32-4dc66e765ff1",
+      "name": "Build Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "071edfcf-f7f3-4d08-a439-71fb472ee991",
+              "leftValue": "={{ $json.newCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c9016716-27a9-4bae-aa83-fc3844fb18fa",
+      "name": "Any new jobs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        940,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#new-jobs"
+        },
+        "text": "={{ $json.message }}",
+        "otherOptions": {}
+      },
+      "id": "8f05855c-781d-42cc-8880-49745fc499da",
+      "name": "Post digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        180
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "798ef2a0-eb6d-4ac0-9051-a5c5e7b52dd2",
+      "name": "No new jobs today",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        380
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e24e0023-b0ea-40a1-83b9-74a84b0ebc74",
+      "name": "When this workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#new-jobs"
+        },
+        "text": "=:warning: New-jobs watchlist workflow failed: {{ $json.execution.error.message }}\nExecution: {{ $json.execution.url }}",
+        "otherOptions": {}
+      },
+      "id": "fa082e66-099d-48c8-8154-1e85312c7ad8",
+      "name": "Post failure alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        640
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run every morning at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Watchlist settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Watchlist settings": {
+      "main": [
+        [
+          {
+            "node": "Fetch new jobs from career pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch new jobs from career pages": {
+      "main": [
+        [
+          {
+            "node": "Build Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Any new jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any new jobs?": {
+      "main": [
+        [
+          {
+            "node": "Post digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No new jobs today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When this workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Post failure alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
