@@ -1,5 +1,7 @@
 # Career Page Jobs API examples: Greenhouse, Lever, Ashby, Workday jobs API
 
+**Preview the output without a token:** [Open the saved job listings](sample-output/jobs.json). Compare `company`, `title` and `applyUrl` across hiring platforms. For a company-level summary of openings by department, see the [hiring signals example](https://github.com/isissa01/company-hiring-signals-examples).
+
 Code, n8n workflows and sample output for the **[Career Page Jobs API](https://apify.com/isissa01/career-page-jobs-api)** actor on Apify (`isissa01/career-page-jobs-api`).
 
 > **This is a client/examples repository.** The scraper runs on the Apify platform; this repo only holds examples that call it. The actor's own source code is not here.
